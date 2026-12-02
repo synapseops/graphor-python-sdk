@@ -88,6 +88,7 @@ class TestSources:
         source = client.sources.delete(
             file_id="a1b2c3d4-e5f6-7890-abcd-ef1234567890",
             file_name="annual-report-2025.pdf",
+            wait=True,
         )
         assert_matches_type(SourceDeleteResponse, source, path=["response"])
 
@@ -980,6 +981,7 @@ class TestAsyncSources:
         source = await async_client.sources.delete(
             file_id="a1b2c3d4-e5f6-7890-abcd-ef1234567890",
             file_name="annual-report-2025.pdf",
+            wait=True,
         )
         assert_matches_type(SourceDeleteResponse, source, path=["response"])
 

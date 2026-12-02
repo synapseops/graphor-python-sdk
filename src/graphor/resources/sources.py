@@ -191,6 +191,7 @@ class SourcesResource(SyncAPIResource):
         *,
         file_id: Optional[str] | Omit = omit,
         file_name: Optional[str] | Omit = omit,
+        wait: bool | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -199,10 +200,11 @@ class SourcesResource(SyncAPIResource):
         timeout: float | httpx.Timeout | None | NotGiven = not_given,
     ) -> SourceDeleteResponse:
         """
-        Delete a source from the project's knowledge graph and all associated data.
+        Delete a source from the project's knowledge graph.
 
-        Removes the source node, its partitions/chunks, embeddings, and any stored files
-        from the knowledge graph and object storage. The operation is irreversible.
+        Removes the source node, its partitions/chunks and embeddings from the
+        knowledge graph. Stored files (the upload, its converted copy and cached
+        screenshots) are not removed. The operation is irreversible.
 
         **Parameters (JSON body):**
 
@@ -211,21 +213,39 @@ class SourcesResource(SyncAPIResource):
         - **file_name** (str, optional — deprecated): The display name of the source.
           Use `file_id` instead when possible. At least one of `file_id` or `file_name`
           must be provided.
+        - **wait** (bool, optional, default `true`): Wait up to about two minutes for
+          the source to be gone. When the delete has not finished by then, or with
+          `false`, the answer may be `202` with `status: "deleting"`.
 
-        **Returns** a `PublicDeleteSourceResponse` with the deletion status, file ID,
-        file name, project ID, and project name.
+        **Returns** a `SourceDeleteResponse` with the deletion status, file ID, file
+        name, project ID, and project name. `200` with `status: "success"` when the
+        source is gone (or was not found: `message` says so); `202` with
+        `status: "deleting"` when it is still being deleted (check `status`, not only
+        the HTTP code). A `202` comes when the wait ended first, when `wait` is `false`,
+        or at once when the delete is queued behind others. The delete then goes on in
+        the background: list the sources to follow it.
 
         **Error responses:**
 
         - `400` — Invalid input (e.g. neither identifier provided).
         - `403` — Permission denied.
         - `404` — Source not found.
+        - `409` `source.shared_build` — The source shares a version with another source
+          and can't be deleted yet; it is not retried. Contact support.
+        - `500` with a code such as `source.delete_failed` — The delete ran and failed;
+          it is not retried. Delete it again; if it fails again, contact support.
         - `500` — Unexpected internal error.
 
         Args:
           file_id: Unique identifier for the source (preferred)
 
           file_name: The name of the file to delete (deprecated, use file_id)
+
+          wait: Wait for the source to be gone (up to about two minutes) before answering.
+              When the delete ends in time the answer is 200 with status 'success'. When it
+              has not finished by then, or with wait=false, the answer may be 202 with status
+              'deleting' while the delete goes on in the background (list the sources to
+              follow it).
 
           extra_headers: Send extra headers
 
@@ -241,6 +261,7 @@ class SourcesResource(SyncAPIResource):
                 {
                     "file_id": file_id,
                     "file_name": file_name,
+                    "wait": wait,
                 },
                 source_delete_params.SourceDeleteParams,
             ),
@@ -274,10 +295,10 @@ class SourcesResource(SyncAPIResource):
         Ask a natural-language question grounded on the project's ingested sources.
 
         This is the primary Q&A endpoint. It sends the question through native RAG
-        retrieval (legacy builds indexed with Google File Search still use that engine),
-        which retrieves relevant chunks from the knowledge graph, grounds the answer in
-        the source documents, and returns a natural-language response. Optionally, you
-        can request a structured JSON output by supplying an `output_schema`.
+        retrieval, which retrieves relevant chunks from the knowledge graph, grounds the
+        answer in the source documents, and returns a natural-language response.
+        Optionally, you can request a structured JSON output by supplying an
+        `output_schema`.
 
         Conversation memory is supported: pass a `conversation_id` to continue an
         existing conversation, or set `reset` to `true` to start fresh.
@@ -419,8 +440,7 @@ class SourcesResource(SyncAPIResource):
         """
         Run a one-off structured data extraction against one or more sources.
 
-        This endpoint uses native RAG retrieval (legacy builds indexed with Google File
-        Search still use that engine) to read the specified sources, apply the
+        This endpoint uses native RAG retrieval to read the specified sources, apply the
         user-provided instruction, and return structured JSON output conforming to the
         supplied `output_schema`. Internally it builds a grounded prompt, queries the
         model, and validates/corrects the raw JSON against the schema.
@@ -1438,11 +1458,10 @@ class SourcesResource(SyncAPIResource):
         """
         Retrieve relevant document chunks from the prebuilt RAG vector store.
 
-        Performs a semantic similarity search over the project's prebuilt RAG store
-        using Google File Search with grounding. Returns the most relevant text chunks
-        along with their source metadata (file name, page number, relevance score). This
-        is a pure retrieval endpoint — it does **not** generate an answer; use
-        `/ask-sources` for Q&A.
+        Performs a semantic similarity search over the project's native RAG index in the
+        knowledge graph. Returns the most relevant text chunks along with their source
+        metadata (file name, page number, relevance score). This is a pure retrieval
+        endpoint — it does **not** generate an answer; use `/ask-sources` for Q&A.
 
         **Parameters (JSON body):**
 
@@ -1782,8 +1801,9 @@ class SourcesResource(SyncAPIResource):
         **Error responses:**
 
         - `404` — `folder.not_found`.
-        - `409` — `folder.not_empty` (it holds a source) or `folder.uploads_pending`
-          (uploads into it are not stored yet).
+        - `409` — `folder.not_empty` (it holds a source, including one still being
+          deleted or whose delete failed) or `folder.uploads_pending` (uploads into it
+          are not stored yet).
         - `422` — Invalid path, or the top level.
         - `503` — The change may or may not have been saved; list the folders before
           repeating.
@@ -1993,6 +2013,7 @@ class AsyncSourcesResource(AsyncAPIResource):
         *,
         file_id: Optional[str] | Omit = omit,
         file_name: Optional[str] | Omit = omit,
+        wait: bool | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
         # The extra values given here take precedence over values defined on the client or passed to this method.
         extra_headers: Headers | None = None,
@@ -2001,10 +2022,11 @@ class AsyncSourcesResource(AsyncAPIResource):
         timeout: float | httpx.Timeout | None | NotGiven = not_given,
     ) -> SourceDeleteResponse:
         """
-        Delete a source from the project's knowledge graph and all associated data.
+        Delete a source from the project's knowledge graph.
 
-        Removes the source node, its partitions/chunks, embeddings, and any stored files
-        from the knowledge graph and object storage. The operation is irreversible.
+        Removes the source node, its partitions/chunks and embeddings from the
+        knowledge graph. Stored files (the upload, its converted copy and cached
+        screenshots) are not removed. The operation is irreversible.
 
         **Parameters (JSON body):**
 
@@ -2013,21 +2035,39 @@ class AsyncSourcesResource(AsyncAPIResource):
         - **file_name** (str, optional — deprecated): The display name of the source.
           Use `file_id` instead when possible. At least one of `file_id` or `file_name`
           must be provided.
+        - **wait** (bool, optional, default `true`): Wait up to about two minutes for
+          the source to be gone. When the delete has not finished by then, or with
+          `false`, the answer may be `202` with `status: "deleting"`.
 
-        **Returns** a `PublicDeleteSourceResponse` with the deletion status, file ID,
-        file name, project ID, and project name.
+        **Returns** a `SourceDeleteResponse` with the deletion status, file ID, file
+        name, project ID, and project name. `200` with `status: "success"` when the
+        source is gone (or was not found: `message` says so); `202` with
+        `status: "deleting"` when it is still being deleted (check `status`, not only
+        the HTTP code). A `202` comes when the wait ended first, when `wait` is `false`,
+        or at once when the delete is queued behind others. The delete then goes on in
+        the background: list the sources to follow it.
 
         **Error responses:**
 
         - `400` — Invalid input (e.g. neither identifier provided).
         - `403` — Permission denied.
         - `404` — Source not found.
+        - `409` `source.shared_build` — The source shares a version with another source
+          and can't be deleted yet; it is not retried. Contact support.
+        - `500` with a code such as `source.delete_failed` — The delete ran and failed;
+          it is not retried. Delete it again; if it fails again, contact support.
         - `500` — Unexpected internal error.
 
         Args:
           file_id: Unique identifier for the source (preferred)
 
           file_name: The name of the file to delete (deprecated, use file_id)
+
+          wait: Wait for the source to be gone (up to about two minutes) before answering.
+              When the delete ends in time the answer is 200 with status 'success'. When it
+              has not finished by then, or with wait=false, the answer may be 202 with status
+              'deleting' while the delete goes on in the background (list the sources to
+              follow it).
 
           extra_headers: Send extra headers
 
@@ -2043,6 +2083,7 @@ class AsyncSourcesResource(AsyncAPIResource):
                 {
                     "file_id": file_id,
                     "file_name": file_name,
+                    "wait": wait,
                 },
                 source_delete_params.SourceDeleteParams,
             ),
@@ -2076,10 +2117,10 @@ class AsyncSourcesResource(AsyncAPIResource):
         Ask a natural-language question grounded on the project's ingested sources.
 
         This is the primary Q&A endpoint. It sends the question through native RAG
-        retrieval (legacy builds indexed with Google File Search still use that engine),
-        which retrieves relevant chunks from the knowledge graph, grounds the answer in
-        the source documents, and returns a natural-language response. Optionally, you
-        can request a structured JSON output by supplying an `output_schema`.
+        retrieval, which retrieves relevant chunks from the knowledge graph, grounds the
+        answer in the source documents, and returns a natural-language response.
+        Optionally, you can request a structured JSON output by supplying an
+        `output_schema`.
 
         Conversation memory is supported: pass a `conversation_id` to continue an
         existing conversation, or set `reset` to `true` to start fresh.
@@ -2221,8 +2262,7 @@ class AsyncSourcesResource(AsyncAPIResource):
         """
         Run a one-off structured data extraction against one or more sources.
 
-        This endpoint uses native RAG retrieval (legacy builds indexed with Google File
-        Search still use that engine) to read the specified sources, apply the
+        This endpoint uses native RAG retrieval to read the specified sources, apply the
         user-provided instruction, and return structured JSON output conforming to the
         supplied `output_schema`. Internally it builds a grounded prompt, queries the
         model, and validates/corrects the raw JSON against the schema.
@@ -3240,11 +3280,10 @@ class AsyncSourcesResource(AsyncAPIResource):
         """
         Retrieve relevant document chunks from the prebuilt RAG vector store.
 
-        Performs a semantic similarity search over the project's prebuilt RAG store
-        using Google File Search with grounding. Returns the most relevant text chunks
-        along with their source metadata (file name, page number, relevance score). This
-        is a pure retrieval endpoint — it does **not** generate an answer; use
-        `/ask-sources` for Q&A.
+        Performs a semantic similarity search over the project's native RAG index in the
+        knowledge graph. Returns the most relevant text chunks along with their source
+        metadata (file name, page number, relevance score). This is a pure retrieval
+        endpoint — it does **not** generate an answer; use `/ask-sources` for Q&A.
 
         **Parameters (JSON body):**
 
@@ -3586,8 +3625,9 @@ class AsyncSourcesResource(AsyncAPIResource):
         **Error responses:**
 
         - `404` — `folder.not_found`.
-        - `409` — `folder.not_empty` (it holds a source) or `folder.uploads_pending`
-          (uploads into it are not stored yet).
+        - `409` — `folder.not_empty` (it holds a source, including one still being
+          deleted or whose delete failed) or `folder.uploads_pending` (uploads into it
+          are not stored yet).
         - `422` — Invalid path, or the top level.
         - `503` — The change may or may not have been saved; list the folders before
           repeating.

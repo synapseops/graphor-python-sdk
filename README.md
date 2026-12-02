@@ -217,9 +217,15 @@ elements = client.sources.get_elements(
     page_size=50
 )
 
-# Delete a source
-result = client.sources.delete(file_name="document.pdf")
+# Delete a source; waits up to about two minutes for it to be gone
+result = client.sources.delete(file_id="your-file-id")
+if result.status == "deleting":
+    # The wait ended first, wait=False was sent, or the delete is queued: it
+    # goes on in the background, list the sources to follow it
+    ...
 ```
+
+A delete removes the source from the knowledge graph; stored files (the upload, its converted copy and cached screenshots) are not removed. Check `status`, not only the HTTP code: `202` with `status: "deleting"` means the source is still being deleted.
 
 ### 📁 Organize Sources in Folders
 

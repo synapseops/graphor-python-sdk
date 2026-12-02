@@ -21,7 +21,10 @@ class SourceDeleteResponse(BaseModel):
     """Display name of the project"""
 
     status: str
-    """Result status of the deletion (e.g. 'success')"""
+    """
+    Result status of the deletion: 'success' when the source is gone (or was not
+    found), 'deleting' when it is still being deleted
+    """
 
     file_id: Optional[str] = None
     """Unique identifier of the deleted source"""
