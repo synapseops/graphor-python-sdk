@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.29.0 (2026-12-02)
+
+Full Changelog: [v0.28.0...v0.29.0](https://github.com/synapseops/graphor-python-sdk/compare/v0.28.0...v0.29.0)
+
+### Features
+
+* `sources.delete` takes an optional `wait` argument (default `True`): the call waits up to about two minutes for the source to be gone and answers `status: "success"`. With `wait=False`, or when the delete has not finished in time, the answer is `status: "deleting"` and the delete goes on in the background; list the sources to follow it. Check `status`, not only the HTTP code: a large source can answer `"deleting"` even with the default.
+* `sources.get_build_status` returns an optional `error_code` for a failed build, such as `ingestion.invalid_link`, `ingestion.provider_unavailable` or `ingestion.method_unavailable`. Match on it rather than on the text of `error`.
+
+### Documentation
+
+* a web page, GitHub or YouTube link sent again refreshes its source in place: the `file_id` and the folder stay the same, and the previous version stays in use until the new one is ready. A link to a file still replaces the source.
+* the `method` argument describes what each processing method does (`fast`, `balanced`, `accurate`, `agentic`, `auto`)
+* `ingest_url` describes the URL it accepts and the `400`, `413`, `422` and `503` answers, with retry advice; `ingest_github` and `ingest_youtube` list the accepted link forms and the `422`. A link that fails during processing fails its build, which `get_build_status` reports.
+* `delete` says that stored files are not removed and describes the `409` for a source that shares a version with another source; `delete_folder` notes that `folder.not_empty` also comes back while deleted sources are still being removed
+* README: the links to the hosted docs and the elements example are corrected
+
 ## 0.28.0 (2026-11-12)
 
 Full Changelog: [v0.27.1...v0.28.0](https://github.com/synapseops/graphor-python-sdk/compare/v0.27.1...v0.28.0)
