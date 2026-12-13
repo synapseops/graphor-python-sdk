@@ -58,7 +58,7 @@ print(f"Answer: {response.answer}")
 Set your API key as an environment variable (recommended):
 
 ```bash
-export GRAPHOR_API_KEY="grlm_your_api_key_here"
+export GRAPHOR_API_KEY="grlm-your_api_key_here"
 ```
 
 ```python
@@ -70,7 +70,7 @@ client = Graphor()  # Automatically uses GRAPHOR_API_KEY
 Or pass it directly:
 
 ```python
-client = Graphor(api_key="grlm_your_api_key_here")
+client = Graphor(api_key="grlm-your_api_key_here")
 ```
 
 ## Core Features
@@ -441,7 +441,7 @@ Or manually add it to your MCP client's configuration:
       "command": "npx",
       "args": ["-y", "graphor-mcp@latest"],
       "env": {
-        "GRAPHOR_API_KEY": "grlm_your_api_key_here"
+        "GRAPHOR_API_KEY": "grlm-your_api_key_here"
       }
     }
   }
