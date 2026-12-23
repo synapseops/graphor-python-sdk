@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.30.0 (2026-12-23)
+
+Full Changelog: [v0.29.0...v0.30.0](https://github.com/synapseops/graphor-python-sdk/compare/v0.29.0...v0.30.0)
+
+### Features
+
+* Brains: a Brain is a map of the project's sources, written as Markdown files. The new `client.brains` lists and reads them (`list`, `retrieve`, `files`, `read`, `versions`), creates and builds them (`create`, `update`, `build`, `cancel_build`), and changes them (`edit`, `restore`, `delete`), sync and async, also on `.with_raw_response` and `.with_streaming_response`.
+* `sources.ask` takes `brain_id`, to answer with a Brain. It covers the whole project, so it is not sent together with `file_ids`, `file_names`, `folders` or `output_schema`. The answer carries `brain_id` and `brain_version_id`; without `brain_id`, nothing changes.
+* new `graphor.BrainNotAppliedError`: raised when the API does not confirm the Brain that a question named, instead of returning an answer that did not use it. A failure that `ask` streams after the answer started raises the error for its status, as with `folders`.
+* the methods that change a Brain never retry on their own, whatever `max_retries` says: after a lost answer, read the Brain before repeating the call
+
+### Documentation
+
+* API keys start with `grlm-`
+* README: Brains
+
 ## 0.29.0 (2026-12-02)
 
 Full Changelog: [v0.28.0...v0.29.0](https://github.com/synapseops/graphor-python-sdk/compare/v0.28.0...v0.29.0)

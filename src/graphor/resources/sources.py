@@ -32,6 +32,7 @@ from ..types import (
 from .._files import deepcopy_with_paths
 from .._types import Body, Omit, Query, Headers, NotGiven, FileTypes, SequenceNotStr, omit, not_given
 from .._utils import extract_files, path_template, maybe_transform, async_maybe_transform
+from .._brains import ask_check, ask_sends_scope, check_brain_id_arg
 from .._compat import cached_property
 from .._folders import (
     list_check,
@@ -275,6 +276,7 @@ class SourcesResource(SyncAPIResource):
         self,
         *,
         question: str,
+        brain_id: Optional[str] | Omit = omit,
         conversation_id: Optional[str] | Omit = omit,
         file_ids: Optional[SequenceNotStr[str]] | Omit = omit,
         file_names: Optional[SequenceNotStr[str]] | Omit = omit,
@@ -316,6 +318,9 @@ class SourcesResource(SyncAPIResource):
           to specific source file names. Use `file_ids` when possible.
         - **folders** (list[str], optional): Restrict the scope to every source at or
           below each folder, together with `file_ids`. An empty list is no folder scope.
+        - **brain_id** (str, optional): Answer with this Brain, a map of the project's
+          sources (`brains.list()`). It covers the whole project, so it can't be sent
+          with `file_ids`, `file_names`, `folders` or `output_schema` (`422`).
         - **output_schema** (dict, optional): A JSON Schema for requesting structured
           output. When provided, the response includes a `structured_output` field
           validated against this schema and the `raw_json` produced by the model.
@@ -331,13 +336,32 @@ class SourcesResource(SyncAPIResource):
         - `raw_json` — the raw JSON text before validation (when `output_schema` is
           provided).
         - `conversation_id` — the conversation identifier for follow-up questions.
+        - `brain_id`, `brain_version_id` — the Brain the answer used, and its version
+          (when `brain_id` is sent).
 
         **Error responses:**
 
+        - `409` — `chat.brain_unavailable`: the Brain is not in this project, was never
+          built, or can't answer for this organization.
+        - `429` — `brain.turns_busy`: too many Brain answers at once; try again later.
+          `brain.daily_limit`: the organization reached its daily Brain limit.
+        - `503` — Temporarily unavailable, or `chat.brain_load_failed`. A repeated
+          question without a `conversation_id` starts another conversation.
         - `500` — Unexpected internal error while asking sources.
 
         Args:
           question: The natural-language question to ask about the sources
+
+          brain_id: Answer with this Brain, by its id (`brains.list()`). Not together with
+              `file_ids`, `file_names`, `folders` or `output_schema`. When the answer does
+              not carry the same `brain_id`, the API did not use the Brain and
+              `BrainNotAppliedError` is raised instead of returning the result; a failure
+              streamed after the answer started raises the error for its status. Both checks
+              run when the result is parsed, also through `.with_raw_response` and
+              `.with_streaming_response` (`.parse()`), but not on the raw bytes
+              (`.http_response`, `.read()`, `.text()`, `.json()`) nor on a `.parse(to=...)`
+              into `httpx.Response` or `bytes`. A value that is not an id (blank, or not a
+              string) is refused before any request.
 
           conversation_id: Conversation identifier to maintain memory context across multiple turns
 
@@ -390,11 +414,13 @@ class SourcesResource(SyncAPIResource):
           timeout: Override the client-level default timeout for this request, in seconds
         """
         check_folders_arg(folders)
+        check_brain_id_arg(brain_id)
         return self._post(
             "/sources/ask-sources",
             body=maybe_transform(
                 {
                     "question": question,
+                    "brain_id": brain_id,
                     "conversation_id": conversation_id,
                     "file_ids": file_ids,
                     "file_names": file_names,
@@ -412,12 +438,10 @@ class SourcesResource(SyncAPIResource):
                 extra_query=extra_query,
                 extra_body=extra_body,
                 timeout=timeout,
-                post_parser=scope_check(self._client, "POST", "/sources/ask-sources")
-                if scope_sends_folders(folders)
-                else not_given,
+                post_parser=ask_check(self._client, "POST", "/sources/ask-sources", folders=folders, brain_id=brain_id),
             ),
             cast_to=scoped_cast_to(self._client, SourceAskResponse)
-            if scope_sends_folders(folders)
+            if ask_sends_scope(folders, brain_id)
             else SourceAskResponse,
         )
 
@@ -2097,6 +2121,7 @@ class AsyncSourcesResource(AsyncAPIResource):
         self,
         *,
         question: str,
+        brain_id: Optional[str] | Omit = omit,
         conversation_id: Optional[str] | Omit = omit,
         file_ids: Optional[SequenceNotStr[str]] | Omit = omit,
         file_names: Optional[SequenceNotStr[str]] | Omit = omit,
@@ -2138,6 +2163,9 @@ class AsyncSourcesResource(AsyncAPIResource):
           to specific source file names. Use `file_ids` when possible.
         - **folders** (list[str], optional): Restrict the scope to every source at or
           below each folder, together with `file_ids`. An empty list is no folder scope.
+        - **brain_id** (str, optional): Answer with this Brain, a map of the project's
+          sources (`brains.list()`). It covers the whole project, so it can't be sent
+          with `file_ids`, `file_names`, `folders` or `output_schema` (`422`).
         - **output_schema** (dict, optional): A JSON Schema for requesting structured
           output. When provided, the response includes a `structured_output` field
           validated against this schema and the `raw_json` produced by the model.
@@ -2153,13 +2181,32 @@ class AsyncSourcesResource(AsyncAPIResource):
         - `raw_json` — the raw JSON text before validation (when `output_schema` is
           provided).
         - `conversation_id` — the conversation identifier for follow-up questions.
+        - `brain_id`, `brain_version_id` — the Brain the answer used, and its version
+          (when `brain_id` is sent).
 
         **Error responses:**
 
+        - `409` — `chat.brain_unavailable`: the Brain is not in this project, was never
+          built, or can't answer for this organization.
+        - `429` — `brain.turns_busy`: too many Brain answers at once; try again later.
+          `brain.daily_limit`: the organization reached its daily Brain limit.
+        - `503` — Temporarily unavailable, or `chat.brain_load_failed`. A repeated
+          question without a `conversation_id` starts another conversation.
         - `500` — Unexpected internal error while asking sources.
 
         Args:
           question: The natural-language question to ask about the sources
+
+          brain_id: Answer with this Brain, by its id (`brains.list()`). Not together with
+              `file_ids`, `file_names`, `folders` or `output_schema`. When the answer does
+              not carry the same `brain_id`, the API did not use the Brain and
+              `BrainNotAppliedError` is raised instead of returning the result; a failure
+              streamed after the answer started raises the error for its status. Both checks
+              run when the result is parsed, also through `.with_raw_response` and
+              `.with_streaming_response` (`.parse()`), but not on the raw bytes
+              (`.http_response`, `.read()`, `.text()`, `.json()`) nor on a `.parse(to=...)`
+              into `httpx.Response` or `bytes`. A value that is not an id (blank, or not a
+              string) is refused before any request.
 
           conversation_id: Conversation identifier to maintain memory context across multiple turns
 
@@ -2212,11 +2259,13 @@ class AsyncSourcesResource(AsyncAPIResource):
           timeout: Override the client-level default timeout for this request, in seconds
         """
         check_folders_arg(folders)
+        check_brain_id_arg(brain_id)
         return await self._post(
             "/sources/ask-sources",
             body=await async_maybe_transform(
                 {
                     "question": question,
+                    "brain_id": brain_id,
                     "conversation_id": conversation_id,
                     "file_ids": file_ids,
                     "file_names": file_names,
@@ -2234,12 +2283,10 @@ class AsyncSourcesResource(AsyncAPIResource):
                 extra_query=extra_query,
                 extra_body=extra_body,
                 timeout=timeout,
-                post_parser=scope_check(self._client, "POST", "/sources/ask-sources")
-                if scope_sends_folders(folders)
-                else not_given,
+                post_parser=ask_check(self._client, "POST", "/sources/ask-sources", folders=folders, brain_id=brain_id),
             ),
             cast_to=scoped_cast_to(self._client, SourceAskResponse)
-            if scope_sends_folders(folders)
+            if ask_sends_scope(folders, brain_id)
             else SourceAskResponse,
         )
 

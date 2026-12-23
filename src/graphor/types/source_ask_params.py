@@ -70,3 +70,9 @@ class SourceAskParams(TypedDict, total=False):
     invalid path, or `folders` together with `file_names` answers 422
     `request.invalid`.
     """
+
+    brain_id: Optional[str]
+    """Answer with this Brain, by its id (`brains.list()`).
+
+    Not together with `file_ids`, `file_names`, `folders` or `output_schema`.
+    """

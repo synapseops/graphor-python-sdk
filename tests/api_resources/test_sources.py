@@ -127,6 +127,7 @@ class TestSources:
     def test_method_ask_with_all_params(self, client: Graphor) -> None:
         source = client.sources.ask(
             question="What was the company's revenue in 2025?",
+            brain_id="182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
             conversation_id="conv-9f8e7d6c-5b4a-3210-fedc-ba0987654321",
             file_ids=["a1b2c3d4-e5f6-7890-abcd-ef1234567890"],
             file_names=["string"],
@@ -1020,6 +1021,7 @@ class TestAsyncSources:
     async def test_method_ask_with_all_params(self, async_client: AsyncGraphor) -> None:
         source = await async_client.sources.ask(
             question="What was the company's revenue in 2025?",
+            brain_id="182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
             conversation_id="conv-9f8e7d6c-5b4a-3210-fedc-ba0987654321",
             file_ids=["a1b2c3d4-e5f6-7890-abcd-ef1234567890"],
             file_names=["string"],

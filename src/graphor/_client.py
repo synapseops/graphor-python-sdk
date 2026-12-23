@@ -36,7 +36,8 @@ from ._base_client import (
 )
 
 if TYPE_CHECKING:
-    from .resources import sources
+    from .resources import brains, sources
+    from .resources.brains import BrainsResource, AsyncBrainsResource
     from .resources.sources import SourcesResource, AsyncSourcesResource
 
 __all__ = ["Timeout", "Transport", "ProxiesTypes", "RequestOptions", "Graphor", "AsyncGraphor", "Client", "AsyncClient"]
@@ -111,6 +112,12 @@ class Graphor(SyncAPIClient):
         from .resources.sources import SourcesResource
 
         return SourcesResource(self)
+
+    @cached_property
+    def brains(self) -> BrainsResource:
+        from .resources.brains import BrainsResource
+
+        return BrainsResource(self)
 
     @cached_property
     def with_raw_response(self) -> GraphorWithRawResponse:
@@ -303,6 +310,12 @@ class AsyncGraphor(AsyncAPIClient):
         return AsyncSourcesResource(self)
 
     @cached_property
+    def brains(self) -> AsyncBrainsResource:
+        from .resources.brains import AsyncBrainsResource
+
+        return AsyncBrainsResource(self)
+
+    @cached_property
     def with_raw_response(self) -> AsyncGraphorWithRawResponse:
         return AsyncGraphorWithRawResponse(self)
 
@@ -434,6 +447,12 @@ class GraphorWithRawResponse:
 
         return SourcesResourceWithRawResponse(self._client.sources)
 
+    @cached_property
+    def brains(self) -> brains.BrainsResourceWithRawResponse:
+        from .resources.brains import BrainsResourceWithRawResponse
+
+        return BrainsResourceWithRawResponse(self._client.brains)
+
 
 class AsyncGraphorWithRawResponse:
     _client: AsyncGraphor
@@ -446,6 +465,12 @@ class AsyncGraphorWithRawResponse:
         from .resources.sources import AsyncSourcesResourceWithRawResponse
 
         return AsyncSourcesResourceWithRawResponse(self._client.sources)
+
+    @cached_property
+    def brains(self) -> brains.AsyncBrainsResourceWithRawResponse:
+        from .resources.brains import AsyncBrainsResourceWithRawResponse
+
+        return AsyncBrainsResourceWithRawResponse(self._client.brains)
 
 
 class GraphorWithStreamedResponse:
@@ -460,6 +485,12 @@ class GraphorWithStreamedResponse:
 
         return SourcesResourceWithStreamingResponse(self._client.sources)
 
+    @cached_property
+    def brains(self) -> brains.BrainsResourceWithStreamingResponse:
+        from .resources.brains import BrainsResourceWithStreamingResponse
+
+        return BrainsResourceWithStreamingResponse(self._client.brains)
+
 
 class AsyncGraphorWithStreamedResponse:
     _client: AsyncGraphor
@@ -472,6 +503,12 @@ class AsyncGraphorWithStreamedResponse:
         from .resources.sources import AsyncSourcesResourceWithStreamingResponse
 
         return AsyncSourcesResourceWithStreamingResponse(self._client.sources)
+
+    @cached_property
+    def brains(self) -> brains.AsyncBrainsResourceWithStreamingResponse:
+        from .resources.brains import AsyncBrainsResourceWithStreamingResponse
+
+        return AsyncBrainsResourceWithStreamingResponse(self._client.brains)
 
 
 Client = Graphor

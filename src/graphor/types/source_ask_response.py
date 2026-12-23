@@ -105,3 +105,9 @@ class SourceAskResponse(BaseModel):
 
     Null when the request named no folder.
     """
+
+    brain_id: Optional[str] = None
+    """The Brain the answer used; null when the request named none."""
+
+    brain_version_id: Optional[str] = None
+    """The version of that Brain."""
