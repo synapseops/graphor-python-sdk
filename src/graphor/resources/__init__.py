@@ -1,5 +1,13 @@
 # File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
+from .brains import (
+    BrainsResource,
+    AsyncBrainsResource,
+    BrainsResourceWithRawResponse,
+    AsyncBrainsResourceWithRawResponse,
+    BrainsResourceWithStreamingResponse,
+    AsyncBrainsResourceWithStreamingResponse,
+)
 from .sources import (
     SourcesResource,
     AsyncSourcesResource,
@@ -10,6 +18,12 @@ from .sources import (
 )
 
 __all__ = [
+    "BrainsResource",
+    "AsyncBrainsResource",
+    "BrainsResourceWithRawResponse",
+    "AsyncBrainsResourceWithRawResponse",
+    "BrainsResourceWithStreamingResponse",
+    "AsyncBrainsResourceWithStreamingResponse",
     "SourcesResource",
     "AsyncSourcesResource",
     "SourcesResourceWithRawResponse",

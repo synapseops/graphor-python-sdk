@@ -9,6 +9,7 @@ import httpx
 __all__ = [
     "UploadError",
     "FolderScopeNotAppliedError",
+    "BrainNotAppliedError",
     "BadRequestError",
     "AuthenticationError",
     "PermissionDeniedError",
@@ -125,6 +126,26 @@ class FolderScopeNotAppliedError(GraphorError):
         super().__init__(message)
         self.message = message
         self.parameter = parameter
+        self.conversation_id = conversation_id
+
+
+class BrainNotAppliedError(GraphorError):
+    """Raised by `ask`, instead of returning an answer, when the API did not use the Brain that the call named.
+
+    The answer does not carry the `brain_id` that was sent. `brain_id` is that id,
+    and `conversation_id` is set when the answer carried one: the API already
+    answered and recorded that turn in the conversation, so repeat the question
+    with `reset=True` or without a `conversation_id`. This error is never retried.
+    """
+
+    message: str
+    brain_id: str
+    conversation_id: str | None
+
+    def __init__(self, message: str, *, brain_id: str, conversation_id: str | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.brain_id = brain_id
         self.conversation_id = conversation_id
 
 

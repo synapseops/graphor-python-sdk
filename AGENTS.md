@@ -18,6 +18,7 @@ The code was once generated and no longer is, so every change is made by hand. T
 ## Layout
 
 - `src/graphor/resources/sources.py`: the API methods, sync and async.
+- `src/graphor/resources/brains.py`: the Brain methods, sync and async.
 - `src/graphor/types/`: request parameter and response types.
 - `src/graphor/_client.py`, `_base_client.py`: the client, retries and transport.
 - `api.md`: the list of public methods and types.

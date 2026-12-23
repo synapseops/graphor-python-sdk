@@ -53,3 +53,43 @@ Methods:
 - <code title="post /sources/remove-folder">client.sources.<a href="./src/graphor/resources/sources.py">remove_folder</a>(\*\*<a href="src/graphor/types/source_remove_folder_params.py">params</a>) -> <a href="./src/graphor/types/source_remove_folder_response.py">SourceRemoveFolderResponse</a></code>
 - <code title="post /sources/delete-folder">client.sources.<a href="./src/graphor/resources/sources.py">delete_folder</a>(\*\*<a href="src/graphor/types/source_delete_folder_params.py">params</a>) -> <a href="./src/graphor/types/source_delete_folder_response.py">SourceDeleteFolderResponse</a></code>
 - <code title="post /sources/move-sources">client.sources.<a href="./src/graphor/resources/sources.py">move</a>(\*\*<a href="src/graphor/types/source_move_params.py">params</a>) -> <a href="./src/graphor/types/source_move_response.py">SourceMoveResponse</a></code>
+
+# Brains
+
+Types:
+
+```python
+from graphor.types import (
+    Brain,
+    BrainBuild,
+    BrainDetail,
+    BrainFileChange,
+    BrainFileChangePut,
+    BrainFileChangeDelete,
+    BrainFileChangeMove,
+    BrainFileEntry,
+    BrainVersion,
+    BrainListResponse,
+    BrainCreateResponse,
+    BrainFilesResponse,
+    BrainReadResponse,
+    BrainVersionsResponse,
+    BrainEditResponse,
+    BrainRestoreResponse,
+)
+```
+
+Methods:
+
+- <code title="get /brains">client.brains.<a href="./src/graphor/resources/brains.py">list</a>() -> <a href="./src/graphor/types/brain_list_response.py">BrainListResponse</a></code>
+- <code title="get /brains/{brain_id}">client.brains.<a href="./src/graphor/resources/brains.py">retrieve</a>(brain_id) -> <a href="./src/graphor/types/brain_detail.py">BrainDetail</a></code>
+- <code title="post /brains">client.brains.<a href="./src/graphor/resources/brains.py">create</a>(\*\*<a href="src/graphor/types/brain_create_params.py">params</a>) -> <a href="./src/graphor/types/brain_create_response.py">BrainCreateResponse</a></code>
+- <code title="patch /brains/{brain_id}">client.brains.<a href="./src/graphor/resources/brains.py">update</a>(brain_id, \*\*<a href="src/graphor/types/brain_update_params.py">params</a>) -> <a href="./src/graphor/types/brain_detail.py">BrainDetail</a></code>
+- <code title="delete /brains/{brain_id}">client.brains.<a href="./src/graphor/resources/brains.py">delete</a>(brain_id) -> None</code>
+- <code title="post /brains/{brain_id}/build">client.brains.<a href="./src/graphor/resources/brains.py">build</a>(brain_id, \*\*<a href="src/graphor/types/brain_build_params.py">params</a>) -> <a href="./src/graphor/types/brain_detail.py">BrainDetail</a></code>
+- <code title="post /brains/{brain_id}/build/cancel">client.brains.<a href="./src/graphor/resources/brains.py">cancel_build</a>(brain_id) -> <a href="./src/graphor/types/brain_detail.py">BrainDetail</a></code>
+- <code title="get /brains/{brain_id}/files">client.brains.<a href="./src/graphor/resources/brains.py">files</a>(brain_id, \*\*<a href="src/graphor/types/brain_files_params.py">params</a>) -> <a href="./src/graphor/types/brain_files_response.py">BrainFilesResponse</a></code>
+- <code title="get /brains/{brain_id}/file">client.brains.<a href="./src/graphor/resources/brains.py">read</a>(brain_id, \*\*<a href="src/graphor/types/brain_read_params.py">params</a>) -> <a href="./src/graphor/types/brain_read_response.py">BrainReadResponse</a></code>
+- <code title="get /brains/{brain_id}/versions">client.brains.<a href="./src/graphor/resources/brains.py">versions</a>(brain_id) -> <a href="./src/graphor/types/brain_versions_response.py">BrainVersionsResponse</a></code>
+- <code title="post /brains/{brain_id}/versions">client.brains.<a href="./src/graphor/resources/brains.py">edit</a>(brain_id, \*\*<a href="src/graphor/types/brain_edit_params.py">params</a>) -> <a href="./src/graphor/types/brain_edit_response.py">BrainEditResponse</a></code>
+- <code title="post /brains/{brain_id}/versions/{version_id}/restore">client.brains.<a href="./src/graphor/resources/brains.py">restore</a>(version_id, \*, brain_id, \*\*<a href="src/graphor/types/brain_restore_params.py">params</a>) -> <a href="./src/graphor/types/brain_restore_response.py">BrainRestoreResponse</a></code>

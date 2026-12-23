@@ -159,11 +159,11 @@ _strict_builders: Dict[type, type] = {}
 
 
 def scoped_cast_to(client: Any, model: Type[_M]) -> Type[_M]:
-    """The `cast_to` of a scoped `ask` or `extract`.
+    """The `cast_to` of an `ask` or `extract` whose answer is checked: with `folders`, or with a Brain.
 
     With strict response validation, a streamed failure would fail validation
     before the check could read it, so it is built without validation and
-    raised by `scope_check`; any other body is validated as usual.
+    raised by the check; any other body is validated as usual.
     """
     if not getattr(client, "_strict_response_validation", False):
         return model
